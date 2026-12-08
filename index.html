@@ -93,7 +93,7 @@ nav button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--att)}
 <section><div class="row"><h2>LSQ dump of this view</h2><button id="copylsq">Copy full rows</button><span id="copiedl"></span></div><div class="scroll" id="l5"></div></section>
 </div>
 <div class="view" id="v-admissions"><section><div class="row"><h2>Admission wise detail</h2><button id="copy">Copy filtered rows</button><span id="copied"></span></div><div class="scroll" id="t3"></div></section></div>
-<section><div class="row"><label for="file">Load a newer CSV</label><input id="file" type="file" accept=".csv" multiple></div>
+<section><div class="row"><label for="file">Load a newer CSV</label><input id="file" type="file" accept=".csv" multiple><button id="cleardump">Clear dump</button></div>
 <p id="status" role="status"></p><p>Files are read in your browser only. This page holds internal data, so share it only with your team.</p></section>
 </main>
 <script>
@@ -204,7 +204,7 @@ table('l5',[['Reg no',r=>r.regno],['Attribute',r=>r.admission_attribute],['Auto 
 function tlOptions(){const cur=$('ftl').value,v=[...new Set([...Object.values(MAP),'Not mapped'])].sort();
 $('ftl').innerHTML='<option value="">All TLs</option>'+v.map(x=>`<option>${esc(x)}</option>`).join('');$('ftl').value=v.includes(cur)?cur:''}
 function reset(){opts('fm',month,'All months');opts('lt',ltype,'All lead types');opts('fr',r=>r.admission_attribute=='MISSED'?r.missed_reason:'','All missed reasons');opts('fs',srcKey(),'All lead sources');opts('fc','center_name','All centers');opts('fk','course_category','All course types');
-$('status').textContent=uploaded?`Showing your new file: ${data.length} admissions.`:`Showing your query dump of 7 Dec 2026: ${data.length} admissions.`;render()}
+$('status').textContent=!data.length?'Dump cleared. Load a CSV to see numbers.':uploaded?`Showing your new file: ${data.length} admissions.`:`Showing your query dump of 7 Dec 2026: ${data.length} admissions.`;render()}
 $('file').onchange=async e=>{const bad=[];for(const f of e.target.files){const{h,rows}=parseCSV(await f.text());
 if(h.includes('admission_attribute')&&h.includes('regno')){data=rows;uploaded=true;$('assign').value=rows.some(r=>r.lead_owner)?'owner':'dial'}
 else if(h.includes('counsellor_mail_id'))cons=rows;else if(h.includes('follow_up_bucket'))walk=rows;else bad.push(f.name)}
@@ -229,5 +229,10 @@ navigator.clipboard.writeText(t).then(()=>$('copiedl').textContent=`Copied ${vie
 $('copymiss').onclick=()=>{if(!missRows.length)return;const h=Object.keys(missRows[0]),t=[h.join('\t'),...missRows.map(r=>h.map(k=>String(r[k]??'').replace(/[\t\n]/g,' ')).join('\t'))].join('\n');
 navigator.clipboard.writeText(t).then(()=>$('copiedm').textContent=`Copied ${missRows.length} rows.`).catch(()=>$('copiedm').textContent='Copy was blocked by the browser.')};
 tlOptions();
+function setDump(rows){data=rows;cons=walk=null;uploaded=false;$('file').value='';$('assign').value='dial';
+['ftl','from','to','fr','lt','fm','fk','fc','fs','fa','q'].forEach(i=>$(i).value='');
+for(const i of['copied','copiedm','copiedl'])$(i).textContent='';reset()}
+$('cleardump').onclick=()=>{try{localStorage.setItem('dumpcleared','1')}catch(e){}setDump([])};
+try{if(localStorage.getItem('dumpcleared'))data=[]}catch(e){}
 reset();
 </script>
