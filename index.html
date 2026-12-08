@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -56,7 +55,7 @@ nav button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--att)}
 <select id="fm" aria-label="Month"></select><select id="fk" aria-label="Course type"></select><select id="fc" aria-label="Center"></select>
 <select id="lt" aria-label="Lead type"></select><select id="basis" aria-label="Lead source basis"><option value="lead_source">Last lead source</option><option value="first_lead_source">First lead source</option></select><select id="fs" aria-label="Lead source"></select>
 <select id="fa" aria-label="Attribution"><option value="">Attributed + Missed</option><option>ATTRIBUTED</option><option>MISSED</option></select>
-<select id="fr" aria-label="Missed reason"></select><select id="ftl" aria-label="TL"></select><input id="q" placeholder="Search reg no or mail ID" aria-label="Search"><button id="clear">Reset filters</button>
+<select id="fr" aria-label="Missed reason"></select><select id="ftl" aria-label="TL"></select><input id="q" placeholder="Search reg no, auto ID, prospect ID, mail" aria-label="Search"><button id="clear">Reset filters</button>
 </div></section>
 <div class="kpis" id="kpis"></div>
 <nav role="tablist"><button role="tab" data-v="overview">Overview</button><button role="tab" data-v="missed">Missed sales</button><button role="tab" data-v="counsellors">Counsellors</button><button role="tab" data-v="tl">TL &amp; Counsellor</button><button role="tab" data-v="lsq">LSQ view</button><button role="tab" data-v="admissions">Admissions</button></nav>
@@ -71,9 +70,12 @@ nav button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--att)}
 <div class="view" id="v-missed">
 <section><h2>Missed sales by lead source</h2><div class="scroll" id="t1"></div></section>
 <section><h2>Missed sales by center</h2><div class="scroll" id="t5"></div></section>
+<section><div class="row"><h2>Attributed and missed: reg no with IDs</h2><button id="copyms">Copy list</button><span id="copiedms" role="status"></span></div><p class="idnote"></p><div class="scroll" id="ms"></div></section>
 <section id="wsec" hidden><h2>Walk-ins not registered</h2><div class="scroll" id="t4"></div></section>
 </div>
-<div class="view" id="v-counsellors"><section><h2>Counsellor view</h2><p id="cnote"></p><div class="scroll" id="t2"></div></section></div>
+<div class="view" id="v-counsellors"><section><h2>Counsellor view</h2><p id="cnote"></p><div class="scroll" id="t2"></div></section>
+<section><div class="row"><h2>Counsellor wise sales with IDs</h2><button id="copycl">Copy list</button><span id="copiedcl" role="status"></span></div><p class="idnote"></p><div class="scroll" id="cl"></div></section>
+</div>
 <div class="view" id="v-tl">
 <section><h2>TL and counsellor mapping</h2>
 <p>Paste two columns from your sheet (TL, counsellor mail ID), or upload a CSV.</p>
@@ -83,7 +85,7 @@ nav button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--att)}
 <section><div class="row"><label for="assign">Assign sales by</label><select id="assign"><option value="dial">Counsellor who called</option><option value="owner">LSQ lead owner</option></select></div><p id="anote"></p></section>
 <section><h2>TL wise missed sales</h2><div class="scroll" id="t6"></div></section>
 <section><h2>Counsellor wise missed sales</h2><div class="scroll" id="t7"></div></section>
-<section><div class="row"><h2>Missed sales list</h2><button id="copymiss">Copy missed list</button><span id="copiedm"></span></div><div class="scroll" id="t8"></div></section>
+<section><div class="row"><h2>Attributed and missed sales with IDs</h2><button id="copymiss">Copy list</button><span id="copiedm"></span></div><p class="idnote"></p><div class="scroll" id="t8"></div></section>
 </div>
 <div class="view" id="v-lsq">
 <p id="lnote"></p>
@@ -93,7 +95,7 @@ nav button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--att)}
 <section><h2>Attribution by region</h2><div class="scroll" id="l4"></div></section>
 <section><div class="row"><h2>LSQ dump of this view</h2><button id="copylsq">Copy full rows</button><span id="copiedl"></span></div><div class="scroll" id="l5"></div></section>
 </div>
-<div class="view" id="v-admissions"><section><div class="row"><h2>Admission wise detail</h2><button id="copy">Copy filtered rows</button><span id="copied"></span></div><div class="scroll" id="t3"></div></section></div>
+<div class="view" id="v-admissions"><section><div class="row"><h2>Admission wise detail</h2><button id="copy">Copy filtered rows</button><span id="copied"></span></div><p class="idnote"></p><div class="scroll" id="t3"></div></section></div>
 <section><div class="row"><label for="file">Load a newer CSV</label><input id="file" type="file" accept=".csv" multiple><button id="cleardump">Clear dump</button></div>
 <p id="status" role="status"></p><p>Files are read in your browser only. This page holds internal data, so share it only with your team.</p></section>
 </main>
@@ -126,7 +128,7 @@ function group(rows){const g={};for(const r of rows){const k=r[srcKey()]||'Unmap
 const pct=(a,b)=>b?(100*a/b).toFixed(1)+'%':'0%';
 function render(){
 const from=$('from').value,to=$('to').value,re=$('fr').value,ty=$('lt').value,mo=$('fm').value,s=$('fs').value,c=$('fc').value,k=$('fk').value,a=$('fa').value,q=$('q').value.toLowerCase();
-view=data.filter(r=>(!from||iso(r)>=from)&&(!to||iso(r)&&iso(r)<=to)&&(!$('ftl').value||tlsOf(r).includes($('ftl').value))&&(!re||r.missed_reason==re)&&(!ty||ltype(r)==ty)&&(!mo||month(r)==mo)&&(!s||r[srcKey()]==s)&&(!c||r.center_name==c)&&(!k||r.course_category==k)&&(!a||r.admission_attribute==a)&&(!q||(r.regno+' '+r.all_dialling_counsellors+' '+r.attributed_counsellors).toLowerCase().includes(q)));
+view=data.filter(r=>(!from||iso(r)>=from)&&(!to||iso(r)&&iso(r)<=to)&&(!$('ftl').value||tlsOf(r).includes($('ftl').value))&&(!re||r.missed_reason==re)&&(!ty||ltype(r)==ty)&&(!mo||month(r)==mo)&&(!s||r[srcKey()]==s)&&(!c||r.center_name==c)&&(!k||r.course_category==k)&&(!a||r.admission_attribute==a)&&(!q||(r.regno+' '+(r.prospect_auto_id||'')+' '+(r.prospect_id||'')+' '+r.all_dialling_counsellors+' '+r.attributed_counsellors).toLowerCase().includes(q)));
 const g=group(view),T=g.reduce((o,x)=>{for(const f of['all','att','mis','d','c','t'])o[f]+=x[f];return o},{all:0,att:0,mis:0,d:0,c:0,t:0});
 $('kpis').innerHTML=[['','All admissions',T.all,'joining in this view'],['A','Attributed',T.att,pct(T.att,T.all)+' of admissions'],['M','Missed',T.mis,pct(T.mis,T.all)+' of admissions'],['','Dials',T.d,'PS_Central, 30 days'],['','Connects',T.c,pct(T.c,T.d)+' of dials'],['','Talk time',Math.floor(T.t/3600)+'h '+Math.floor(T.t%3600/60)+'m',T.c?Math.round(T.t/T.c)+' sec per connect':'30 days']].map(x=>`<div class="kpi ${x[0]}"><span>${x[1]}</span><b>${x[2].toLocaleString('en-IN')}</b><small>${x[3]}</small></div>`).join('');
 const rates=(id,list)=>$(id).innerHTML=list.map(x=>`<div class="rate" title="${esc(x.n)}: ${x.att} attributed, ${x.all-x.att} missed"><span>${esc(x.n)}</span><div class="t"><i style="width:${x.all?100*x.att/x.all:0}%"></i></div><em><b>${pct(x.att,x.all)}</b><br>${x.att} of ${x.all}</em></div>`).join('')||'<p>No rows match.</p>';
@@ -145,10 +147,10 @@ else{const m={};for(const r of view){const at=new Set(String(r.attributed_counse
 for(const u of new Set(String(r.all_dialling_counsellors||'').split(';').map(x=>x.trim()).filter(Boolean))){const o=m[u]??={u,d:0,a:0};o.d++;if(at.has(u))o.a++}}
 $('cnote').textContent='One admission can credit several counsellors, so this column can add up to more than total attributed. Upload Query 4 for dials and talk time per counsellor.';
 table('t2',[['Counsellor mail ID',x=>x.u],['Attributed admissions',x=>x.a],['Admissions dialled',x=>x.d]],Object.values(m).sort((a,b)=>b.a-a.a||b.d-a.d))}
-table('t3',[['Reg no',r=>r.regno],['Joining date',r=>r.admission_date],['Attribute',r=>`<span class="tag ${r.admission_attribute=='ATTRIBUTED'?'A':'M'}">${esc(r.admission_attribute)}</span>`,1],['Reason',r=>r.missed_reason],['Lead type',ltype],['Lead source',r=>r[srcKey()]],['Dials',r=>r.total_dials_30d],['Talk time',r=>hms(num(r.total_tt_sec_30d))],['Connects',r=>r.total_connects_30d],['Attributed counsellor mail IDs',r=>r.attributed_counsellors],['Center',r=>r.center_name],...(view.some(r=>r.prospect_id)?[['Lead owner',r=>r.lead_owner||r.lead_owner_name||r.lead_owner_email],['Auto ID',r=>r.prospect_auto_id],['Prospect ID',r=>r.prospect_id]]:[]),...(view.some(r=>r.counsellor_wise_detail)?[['Attributed via',r=>r.attributed_via],['Counsellor wise detail',r=>r.counsellor_wise_detail]]:[])],view);
+table('t3',[['Reg no',r=>r.regno],['Auto ID',r=>r.prospect_auto_id||'-'],['Prospect ID',r=>r.prospect_id||'-'],['Joining date',r=>r.admission_date],['Attribute',r=>`<span class="tag ${r.admission_attribute=='ATTRIBUTED'?'A':'M'}">${esc(r.admission_attribute)}</span>`,1],['Reason',r=>r.missed_reason],['Lead type',ltype],['Lead source',r=>r[srcKey()]],['Dials',r=>r.total_dials_30d],['Talk time',r=>hms(num(r.total_tt_sec_30d))],['Connects',r=>r.total_connects_30d],['Attributed counsellor mail IDs',r=>r.attributed_counsellors],['Center',r=>r.center_name],...(view.some(r=>r.prospect_id)?[['Lead owner',r=>r.lead_owner||r.lead_owner_name||r.lead_owner_email]]:[]),...(view.some(r=>r.counsellor_wise_detail)?[['Attributed via',r=>r.attributed_via],['Counsellor wise detail',r=>r.counsellor_wise_detail]]:[])],view);
 const cg={};for(const r of view){const o=cg[r.center_name]??={k:r.center_name,all:0,att:0};o.all++;if(r.admission_attribute=='ATTRIBUTED')o.att++}
 table('t5',[['Center',x=>x.k],['All',x=>x.all],['Attributed',x=>x.att],['Missed',x=>x.all-x.att],['Missed %',x=>pct(x.all-x.att,x.all)]],Object.values(cg).sort((a,b)=>(b.all-b.att)-(a.all-a.att)));
-renderTL();renderLSQ();
+renderTL();renderLSQ();renderIDs();
 $('wsec').hidden=!walk;
 if(walk)table('t4',[['Enquiry no',r=>r.enquiry_number],['Walk-in date',r=>r.walkin_date],['Bucket',r=>r.follow_up_bucket],['Dials',r=>r.total_dials_30d],['Connects',r=>r.total_connects_30d],['Talk sec',r=>r.total_tt_sec_30d],['Counsellors',r=>r.counsellors],['Branch',r=>r.branch]],walk)
 }
@@ -181,18 +183,34 @@ const tlSel=$('ftl').value,tg={},cg={},miss=[];
 for(const r of view){const att=r.admission_attribute=='ATTRIBUTED',ps=people(r).filter(p=>!tlSel||tlOf(p)==tlSel);
 for(const t of new Set(ps.map(tlOf))){const o=tg[t]??={t,all:0,att:0};o.all++;if(att)o.att++}
 for(const p of ps){const o=cg[p]??={p,t:tlOf(p),all:0,att:0};o.all++;if(att)o.att++}
-if(!att&&ps.length)miss.push({tl:[...new Set(ps.map(tlOf))].join('; '),counsellor:ps.join('; '),regno:r.regno,joining_date:r.admission_date,center:r.center_name,missed_reason:r.missed_reason,lead_owner:r.lead_owner||r.lead_owner_name||r.lead_owner_email||'',prospect_auto_id:r.prospect_auto_id||'',prospect_id:r.prospect_id||''})}
+if(ps.length)miss.push({attribute:r.admission_attribute,tl:[...new Set(ps.map(tlOf))].join('; '),counsellor:ps.join('; '),regno:r.regno,joining_date:r.admission_date,center:r.center_name,missed_reason:r.missed_reason,lead_owner:r.lead_owner||r.lead_owner_name||r.lead_owner_email||'',prospect_auto_id:r.prospect_auto_id||'',prospect_id:r.prospect_id||''})}
 missRows=miss;
 const cols=[['All',x=>x.all],['Attributed',x=>x.att],['Missed',x=>x.all-x.att],['Missed %',x=>pct(x.all-x.att,x.all)]];
 const ord=(a,b)=>(b.all-b.att)-(a.all-a.att);
 table('t6',[['TL',x=>x.t],...cols],Object.values(tg).sort(ord));
 table('t7',[['TL',x=>x.t],['Counsellor',x=>x.p],...cols],Object.values(cg).sort(ord));
-table('t8',[['TL',x=>x.tl],['Counsellor / owner',x=>x.counsellor],['Reg no',x=>x.regno],['Joining date',x=>x.joining_date],['Reason',x=>x.missed_reason],['Lead owner',x=>x.lead_owner],['Auto ID',x=>x.prospect_auto_id],['Prospect ID',x=>x.prospect_id],['Center',x=>x.center]],miss);
+table('t8',[['Reg no',x=>x.regno],['Auto ID',x=>x.prospect_auto_id||'-'],['Prospect ID',x=>x.prospect_id||'-'],['Attribute',x=>x.attribute],['TL',x=>x.tl],['Counsellor / owner',x=>x.counsellor],['Joining date',x=>x.joining_date],['Reason',x=>x.missed_reason],['Lead owner',x=>x.lead_owner],['Center',x=>x.center]],miss);
 const n=Object.keys(MAP).length,un=Object.keys(cg).filter(p=>p[0]!='('&&!MAP[p]).length;
 $('mapstat').textContent=n?`${n} counsellors mapped. ${un} in this view are not mapped.`:'No mapping loaded yet, so everyone shows as Not mapped.';
 $('anote').textContent=$('assign').value=='owner'?(hasOwner?'Each admission goes to its current LSQ lead owner.':'This data has no LSQ owner yet. Run the LSQ query and load its CSV.'):'Attributed goes to counsellors with a valid call. Missed goes to PS Central counsellors who dialled. One admission can count for more than one counsellor.';
 }
-let missRows=[];
+let IDS=null,idHit=0;
+function addIDs(){idHit=0;if(!IDS)return;data=data.map(r=>{const x=IDS[String(r.regno).trim()];if(!x)return r;const o={...r};for(const k in x)if(k!='regno'&&k!='joining_date'&&(x[k]||!(k in o)))o[k]=x[k];if(o.prospect_id||o.prospect_auto_id)idHit++;return o})}
+let missRows=[],msRows=[],clRows=[];
+const base=r=>({regno:r.regno,prospect_auto_id:r.prospect_auto_id||'',prospect_id:r.prospect_id||''});
+const idCols=[['Reg no',x=>x.regno],['Auto ID',x=>x.prospect_auto_id||'-'],['Prospect ID',x=>x.prospect_id||'-']];
+function renderIDs(){
+msRows=view.map(r=>({...base(r),attribute:r.admission_attribute,reason:r.missed_reason,attributed_counsellors:r.attributed_counsellors||'',joining_date:r.admission_date,center:r.center_name}));
+table('ms',[...idCols,['Attribute',x=>x.attribute],['Reason',x=>x.reason],['Attributed counsellor',x=>x.attributed_counsellors],['Joining date',x=>x.joining_date],['Center',x=>x.center]],msRows);
+clRows=[];for(const r of view){const ok=new Set(list(r.attributed_counsellors)),all=list(r.all_dialling_counsellors);
+for(const c of all.length?all:[NOONE])clRows.push({counsellor:c,...base(r),counsellor_status:ok.has(c)?'ATTRIBUTED':r.admission_attribute=='ATTRIBUTED'?'Credit to another counsellor':'MISSED',reason:r.missed_reason,joining_date:r.admission_date,center:r.center_name})}
+clRows.sort((a,b)=>(a.counsellor==NOONE)-(b.counsellor==NOONE)||a.counsellor.localeCompare(b.counsellor));
+table('cl',[['Counsellor',x=>x.counsellor],...idCols,['Status',x=>x.counsellor_status],['Reason',x=>x.reason],['Joining date',x=>x.joining_date],['Center',x=>x.center]],clRows);
+const none=data.length&&!data.some(r=>r.prospect_id||r.prospect_auto_id);
+for(const n of document.querySelectorAll('.idnote'))n.textContent=none?'Auto ID and Prospect ID are blank because this data does not have them. Run PS_Central_ID_only.sql, download the CSV, then use "Load a newer CSV" below and select it together with your main CSV.':''}
+function copyRows(rows,span){if(!rows.length)return;const h=Object.keys(rows[0]),t=[h.join('\t'),...rows.map(r=>h.map(k=>String(r[k]??'').replace(/[\t\n]/g,' ')).join('\t'))].join('\n');
+navigator.clipboard.writeText(t).then(()=>$(span).textContent=`Copied ${rows.length} rows.`).catch(()=>$(span).textContent='Copy was blocked by the browser.')}
+
 function renderLSQ(){const has=data.some(r=>'prospect_id'in r);
 $('lnote').textContent=has?'LSQ stage and owner are as they stand today, not as on the joining date.':'This data has no LSQ columns. Run PS_Central_MASTER_dump.sql, download the CSV and load it with "Load a newer CSV" below.';
 for(const i of['l1','l2','l3','l4','l5'])$(i).closest('section').hidden=!has;
@@ -208,9 +226,12 @@ function reset(){opts('fm',month,'All months');opts('lt',ltype,'All lead types')
 $('status').textContent=!data.length?'Dump cleared. Load a CSV to see numbers.':uploaded?`Showing your new file: ${data.length} admissions.`:`Showing your query dump of 7 Dec 2026: ${data.length} admissions.`;render()}
 $('file').onchange=async e=>{const bad=[];for(const f of e.target.files){const{h,rows}=parseCSV(await f.text());
 if(h.includes('admission_attribute')&&h.includes('regno')){data=rows;uploaded=true;$('assign').value=rows.some(r=>r.lead_owner)?'owner':'dial'}
+else if(h.includes('regno')&&(h.includes('prospect_id')||h.includes('prospect_auto_id'))){IDS=Object.fromEntries(rows.map(r=>[String(r.regno).trim(),r]))}
 else if(h.includes('counsellor_mail_id'))cons=rows;else if(h.includes('follow_up_bucket'))walk=rows;else bad.push(f.name)}
+addIDs();
 $('fa').value='';$('q').value='';$('from').value='';$('to').value='';$('lt').value='';$('fr').value='';$('ftl').value='';reset();
-if(bad.length)$('status').textContent+=` Not recognised: ${bad.join(', ')}. Use the CSV from Query 1, 4 or 5.`;
+if(IDS)$('status').textContent+=` IDs found for ${idHit} of ${data.length} admissions.`;
+if(bad.length)$('status').textContent+=` Not recognised: ${bad.join(', ')}. Use your main CSV or the ID CSV.`;
 };
 ['from','to','fr','lt','fm','fs','fc','fk','fa','q'].forEach(i=>$(i).oninput=render);
 $('clear').onclick=()=>{['ftl','from','to','fr','lt','fm','fk','fc','fs','fa','q'].forEach(i=>$(i).value='');render()};
@@ -227,15 +248,14 @@ $('unmap').onclick=()=>{MAP={};$('paste').value='';$('maperr').textContent='';tr
 $('assign').oninput=render;$('ftl').oninput=render;
 $('copylsq').onclick=()=>{if(!view.length)return;const h=Object.keys(view[0]),t=[h.join('\t'),...view.map(r=>h.map(k=>String(r[k]??'').replace(/[\t\n]/g,' ')).join('\t'))].join('\n');
 navigator.clipboard.writeText(t).then(()=>$('copiedl').textContent=`Copied ${view.length} rows.`).catch(()=>$('copiedl').textContent='Copy was blocked by the browser.')};
+$('copyms').onclick=()=>copyRows(msRows,'copiedms');$('copycl').onclick=()=>copyRows(clRows,'copiedcl');
 $('copymiss').onclick=()=>{if(!missRows.length)return;const h=Object.keys(missRows[0]),t=[h.join('\t'),...missRows.map(r=>h.map(k=>String(r[k]??'').replace(/[\t\n]/g,' ')).join('\t'))].join('\n');
 navigator.clipboard.writeText(t).then(()=>$('copiedm').textContent=`Copied ${missRows.length} rows.`).catch(()=>$('copiedm').textContent='Copy was blocked by the browser.')};
 tlOptions();
-function setDump(rows){data=rows;cons=walk=null;uploaded=false;$('file').value='';$('assign').value='dial';
+function setDump(rows){IDS=null;data=rows;cons=walk=null;uploaded=false;$('file').value='';$('assign').value='dial';
 ['ftl','from','to','fr','lt','fm','fk','fc','fs','fa','q'].forEach(i=>$(i).value='');
-for(const i of['copied','copiedm','copiedl'])$(i).textContent='';reset()}
+for(const i of['copied','copiedm','copiedl','copiedms','copiedcl'])$(i).textContent='';reset()}
 $('cleardump').onclick=()=>{try{localStorage.setItem('dumpcleared','1')}catch(e){}setDump([])};
 try{if(localStorage.getItem('dumpcleared'))data=[]}catch(e){}
 reset();
 </script>
-
-</body></html>
